@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Glider Profile Picture Creator</title>
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        /* Custom Gotham-inspired background color, slightly blue-tinted dark gray */
+        body {
+            background-color: #141829;
+            font-family: 'Inter', sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 1rem;
+        }
+
+        /* --- Cap Element Styling --- */
+        /* The draggable cap container */
+        #draggable-cap {
+            position: absolute;
+            cursor: grab;
+            user-select: none;
+            width: 150px; /* Adjust size relative to the profile pic */
+            height: 75px;
+            z-index: 20;
+            top: 25%; /* Initial position, centered above the image */
+            left: calc(50% - 75px);
+            transition: opacity 0.3s;
+        }
+
+        /* Cap Dome (The top part) */
+        .cap-dome {
+            background-color: #212529; /* Darker black */
+            width: 100%;
+            height: 50px;
+            border-top-left-radius: 50px;
+            border-top-right-radius: 50px;
+            position: relative;
+            box-shadow: 0 -5px 15px rgba(0, 0, 0, 0.5);
+            border: 2px solid #333;
+        }
+
+        /* Cap Brim (The visor) */
+        .cap-brim {
+            background-color: #212529; /* Match dome color */
+            width: 120%;
+            height: 30px;
+            position: absolute;
+            bottom: -5px;
+            left: -10%;
+            border-radius: 0 0 50px 50px / 0 0 15px 15px;
+            transform: rotate(-3deg);
+            z-index: -1;
+            box-shadow: 0 5px 10px rgba(0, 0, 0, 0.7);
+        }
+
+        /* Bat Logo */
+        .bat-logo {
+            position: absolute;
+            top: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 40px;
+            height: 40px;
+            color: #d8b85b; /* Gold/Yellow accent */
+        }
+        
+        .bat-logo svg {
+            width: 100%;
+            height: 100%;
+            fill: currentColor;
+            filter: drop-shadow(0 0 2px rgba(0, 0, 0, 0.8));
+        }
+
+        /* --- Profile Container & Image Styling --- */
+        #profile-container {
+            position: relative;
+            width: 300px;
+            height: 300px;
+            background-color: #333;
+            overflow: hidden;
+        }
+        #profile-image {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            border-radius: 0.5rem;
+            transition: opacity 0.3s;
+        }
+        
+        /* Loading/Initial State Placeholder */
+        .initial-state {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            color: #9ca3af; /* Gray text */
+            text-align: center;
+        }
+    </style>
+</head>
+<body class="selection:bg-yellow-500 selection:text-gray-900">
+
+    <div class="w-full max-w-lg mx-auto bg-zinc-800 p-6 sm:p-8 rounded-xl shadow-2xl border border-zinc-700/50">
+        <h1 class="text-3xl font-bold text-yellow-400 mb-2 text-center">Profile Cap Creator</h1>
+        <p class="text-zinc-400 mb-6 text-center">Upload your picture and drag the bat-cap into position.</p>
+
+        <!-- File Upload Input -->
+        <label for="file-upload" class="block w-full text-center py-3 mb-6 cursor-pointer bg-zinc-700 hover:bg-zinc-600 transition duration-200 rounded-lg text-white font-semibold shadow-md">
+            Click to Upload Profile Picture
+        </label>
+        <input type="file" id="file-upload" accept="image/*" class="hidden" onchange="loadProfileImage(event)">
+
+        <!-- Profile Picture and Draggable Cap Area -->
+        <div id="image-editor-area" class="relative flex justify-center p-4 bg-zinc-900 rounded-xl shadow-inner mb-6">
+            <div id="profile-container" class="rounded-xl shadow-lg">
+                <!-- Image Display Area -->
+                <img id="profile-image" src="" alt="Profile Picture" class="opacity-0">
+
+                <!-- Initial State Message -->
+                <div id="initial-message" class="initial-state absolute inset-0 text-xl pointer-events-none">
+                    <svg class="w-12 h-12 mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-9-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+                    <span>Upload an image to begin</span>
+                </div>
+            </div>
+
+            <!-- Draggable Cap Element (Initially Hidden) -->
+            <div id="draggable-cap" class="opacity-0">
+                <div class="cap-dome">
+                    <div class="bat-logo">
+                        <!-- Classic Bat Symbol SVG -->
+                        <svg viewBox="0 0 24 24">
+                            <path d="M12 2C7.99 2 4.47 4.22 3.1 7.5l-1.9 4.3c-.1.2-.1.4 0 .6l1.9 4.3C4.47 20.78 7.99 23 12 23s7.53-2.22 8.9-5.5l1.9-4.3c.1-.2.1-.4 0-.6l-1.9-4.3C19.53 4.22 16.01 2 12 2zm-7.6 5.8C5.2 5.5 8.32 4 12 4s6.8 1.5 7.6 3.8L12 18.2 4.4 7.8z"/>
+                        </svg>
+                    </div>
+                </div>
+                <div class="cap-brim"></div>
+            </div>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="flex flex-col sm:flex-row space-y-4 sm:space-y-0 sm:space-x-4">
+            <button id="save-button" onclick="saveImage()" class="flex-1 py-3 bg-yellow-600 hover:bg-yellow-500 transition duration-200 rounded-lg text-zinc-900 font-bold shadow-xl opacity-50 cursor-not-allowed" disabled>
+                Save Final Image
+            </button>
+            <button id="reset-button" onclick="resetApp()" class="flex-1 py-3 bg-red-600 hover:bg-red-500 transition duration-200 rounded-lg text-white font-bold shadow-xl">
+                Reset App
+            </button>
+        </div>
+        
+        <!-- Save Message Box (Replaces alert) -->
+        <div id="message-box" class="mt-4 p-4 rounded-lg bg-yellow-800 text-white font-medium text-center hidden"></div>
+
+    </div>
+
+    <script>
+        // --- Firebase/App ID Setup (Required for Canvas Environment) ---
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+        // Note: Firebase is not strictly needed for this file, but these variables are included
+        // to adhere to the standard environment setup.
+
+        // --- DOM Elements ---
+        const profileImage = document.getElementById('profile-image');
+        const profileContainer = document.getElementById('profile-container');
+        const draggableCap = document.getElementById('draggable-cap');
+        const initialMessage = document.getElementById('initial-message');
+        const saveButton = document.getElementById('save-button');
+        const messageBox = document.getElementById('message-box');
+
+        // --- Dragging State Variables ---
+        let isDragging = false;
+        let offset = { x: 0, y: 0 };
+        let containerRect; // To store the bounds of the profile container
+
+        /**
+         * Shows a temporary message in the dedicated message box.
+         * @param {string} message The text to display.
+         * @param {string} bgColor Tailwind background class for the box.
+         */
+        function showMessage(message, bgColor = 'bg-yellow-600') {
+            messageBox.textContent = message;
+            messageBox.className = `mt-4 p-4 rounded-lg ${bgColor} text-zinc-900 font-medium text-center`;
+            messageBox.style.display = 'block';
+            setTimeout(() => {
+                messageBox.style.display = 'none';
+            }, 3000);
+        }
+
+        /**
+         * Handles the file upload and displays the image.
+         * @param {Event} event The file change event.
+         */
+        function loadProfileImage(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                profileImage.src = e.target.result;
+                profileImage.onload = () => {
+                    // Once image is loaded, show it and enable the cap
+                    profileImage.classList.remove('opacity-0');
+                    initialMessage.classList.add('hidden');
+                    draggableCap.classList.remove('opacity-0');
+                    saveButton.disabled = false;
+                    saveButton.classList.remove('opacity-50', 'cursor-not-allowed');
+                    showMessage("Image loaded! Now drag the cap into position.", 'bg-yellow-800');
+
+                    // Reset cap position for the new image
+                    draggableCap.style.left = 'calc(50% - 75px)';
+                    draggableCap.style.top = '25%';
+                    containerRect = profileContainer.getBoundingClientRect();
+                };
+            };
+            reader.readAsDataURL(file);
+        }
+
+        // --- Drag and Drop Logic (Mouse and Touch) ---
+
+        /**
+         * Gets the client coordinates from a mouse or touch event.
+         * @param {Event} event The event object.
+         * @returns {{clientX: number, clientY: number}}
+         */
+        function getClientCoords(event) {
+            if (event.touches) {
+                // For touch events
+                return {
+                    clientX: event.touches[0].clientX,
+                    clientY: event.touches[0].clientY
+                };
+            }
+            // For mouse events
+            return {
+                clientX: event.clientX,
+                clientY: event.clientY
+            };
+        }
+
+        function startDrag(event) {
+            if (profileImage.classList.contains('opacity-0')) return; // Don't drag if no image is loaded
+            
+            event.preventDefault();
+            isDragging = true;
+            draggableCap.style.cursor = 'grabbing';
+            containerRect = profileContainer.getBoundingClientRect(); // Recalculate bounds on drag start
+
+            const coords = getClientCoords(event);
+            
+            // Calculate offset (distance between mouse/touch point and element's top-left corner)
+            const capRect = draggableCap.getBoundingClientRect();
+            offset.x = coords.clientX - capRect.left;
+            offset.y = coords.clientY - capRect.top;
+
+            // Add move and end listeners
+            document.addEventListener('mousemove', drag, { passive: false });
+            document.addEventListener('mouseup', endDrag);
+            document.addEventListener('touchmove', drag, { passive: false });
+            document.addEventListener('touchend', endDrag);
+        }
+
+        function drag(event) {
+            if (!isDragging) return;
+            
+            event.preventDefault(); // Prevent scrolling on touch devices
+
+            const coords = getClientCoords(event);
+
+            // Calculate new position relative to the document
+            let newX = coords.clientX - offset.x;
+            let newY = coords.clientY - offset.y;
+
+            // Calculate position relative to the profile container (important for boundary checking)
+            let relativeX = newX - containerRect.left;
+            let relativeY = newY - containerRect.top;
+            
+            const capWidth = draggableCap.offsetWidth;
+            const capHeight = draggableCap.offsetHeight;
+            const containerWidth = containerRect.width;
+            const containerHeight = containerRect.height;
+
+            // Boundary checking
+            relativeX = Math.max(0, Math.min(relativeX, containerWidth - capWidth));
+            relativeY = Math.max(0, Math.min(relativeY, containerHeight - capHeight));
+
+            // Apply new position (using 'px' for relative positioning within the absolute context)
+            draggableCap.style.left = `${relativeX}px`;
+            draggableCap.style.top = `${relativeY}px`;
+        }
+
+        function endDrag() {
+            isDragging = false;
+            draggableCap.style.cursor = 'grab';
+            
+            // Remove listeners
+            document.removeEventListener('mousemove', drag);
+            document.removeEventListener('mouseup', endDrag);
+            document.removeEventListener('touchmove', drag);
+            document.removeEventListener('touchend', endDrag);
+        }
+
+        // Initialize listeners on the cap element
+        draggableCap.addEventListener('mousedown', startDrag);
+        draggableCap.addEventListener('touchstart', startDrag);
+
+
+        /**
+         * Combines the image and the cap overlay onto a canvas and downloads the result.
+         */
+        function saveImage() {
+            if (profileImage.classList.contains('opacity-0')) {
+                showMessage("Please upload an image first!", 'bg-red-600');
+                return;
+            }
+            
+            // 1. Create a temporary canvas
+            const canvas = document.createElement('canvas');
+            const img = profileImage;
+            
+            // Set canvas dimensions to the image's natural dimensions for best quality
+            canvas.width = img.naturalWidth;
+            canvas.height = img.naturalHeight;
+            const ctx = canvas.getContext('2d');
+
+            // 2. Draw the profile image onto the canvas
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+            // 3. Calculate scaling factor and cap position relative to the natural image size
+            const scaleFactorX = img.naturalWidth / profileContainer.offsetWidth;
+            const scaleFactorY = img.naturalHeight / profileContainer.offsetHeight;
+
+            const capRect = draggableCap.getBoundingClientRect();
+            const containerRect = profileContainer.getBoundingClientRect();
+
+            // Cap's position relative to the container's top-left corner (in scaled coordinates)
+            const capRelativeX = (capRect.left - containerRect.left) * scaleFactorX;
+            const capRelativeY = (capRect.top - containerRect.top) * scaleFactorY;
+            
+            // Cap's scaled size
+            const capWidthScaled = draggableCap.offsetWidth * scaleFactorX;
+            const capHeightScaled = draggableCap.offsetHeight * scaleFactorY;
+
+            // 4. Temporarily clone the cap element to draw its content
+            const capClone = draggableCap.cloneNode(true);
+            capClone.style.width = `${capWidthScaled}px`;
+            capClone.style.height = `${capHeightScaled}px`;
+            capClone.style.position = 'fixed'; // Must be in the DOM to render in a foreign object
+            capClone.style.left = '-9999px'; 
+            document.body.appendChild(capClone);
+
+            // 5. Convert the cap HTML/SVG to an SVG image for canvas drawing (using foreignObject)
+            const svgMarkup = `
+                <svg xmlns="http://www.w3.org/2000/svg" width="${capWidthScaled}" height="${capHeightScaled}">
+                    <style>
+                        /* Copy necessary styles for the cap rendering */
+                        .cap-dome {
+                            background-color: #212529; /* Darker black */
+                            width: 100%;
+                            height: 50%; /* Adjusted for relative height */
+                            border-top-left-radius: 50%;
+                            border-top-right-radius: 50%;
+                            position: absolute;
+                            box-shadow: 0 -5px 15px rgba(0, 0, 0, 0.5);
+                            border: 2px solid #333;
+                        }
+
+                        .cap-brim {
+                            background-color: #212529; /* Match dome color */
+                            width: 120%;
+                            height: 30%; /* Adjusted for relative height */
+                            position: absolute;
+                            bottom: -5%;
+                            left: -10%;
+                            border-radius: 0 0 50% 50% / 0 0 15% 15%;
+                            transform: rotate(-3deg);
+                            z-index: -1;
+                            box-shadow: 0 5px 10px rgba(0, 0, 0, 0.7);
+                        }
+
+                        .bat-logo {
+                            position: absolute;
+                            top: 10%;
+                            left: 50%;
+                            transform: translate(-50%);
+                            width: 40%;
+                            height: 40%;
+                            color: #d8b85b;
+                        }
+                        
+                        .bat-logo svg {
+                            width: 100%;
+                            height: 100%;
+                            fill: currentColor;
+                            filter: drop-shadow(0 0 2px rgba(0, 0, 0, 0.8));
+                        }
+                    </style>
+                    <foreignObject x="0" y="0" width="${capWidthScaled}" height="${capHeightScaled}">
+                        <div xmlns="http://www.w3.org/1999/xhtml" style="width:100%; height:100%; position:relative;">
+                            ${capClone.innerHTML}
+                        </div>
+                    </foreignObject>
+                </svg>
+            `;
+            
+            // Convert SVG XML to data URI
+            const svgDataUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgMarkup);
+            
+            const capImg = new Image();
+            capImg.onload = function() {
+                // Draw the cap image onto the canvas at the scaled position
+                ctx.drawImage(
+                    capImg, 
+                    capRelativeX, 
+                    capRelativeY, 
+                    capWidthScaled, 
+                    capHeightScaled
+                );
+
+                // 6. Generate the final image and trigger download
+                const dataURL = canvas.toDataURL('image/png');
+                const a = document.createElement('a');
+                a.href = dataURL;
+                a.download = 'bat-profile-pic.png';
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+
+                showMessage("Image saved successfully!", 'bg-green-600');
+                
+                // Cleanup
+                document.body.removeChild(capClone);
+            };
+            capImg.onerror = function() {
+                showMessage("Error drawing cap onto the image. This might be due to security restrictions in some browsers.", 'bg-red-600');
+                document.body.removeChild(capClone);
+            };
+
+            capImg.src = svgDataUrl;
+        }
+
+        /**
+         * Resets the application state.
+         */
+        function resetApp() {
+            profileImage.src = "";
+            profileImage.classList.add('opacity-0');
+            initialMessage.classList.remove('hidden');
+            draggableCap.classList.add('opacity-0');
+            saveButton.disabled = true;
+            saveButton.classList.add('opacity-50', 'cursor-not-allowed');
+            document.getElementById('file-upload').value = null; // Clear file input
+            
+            // Reset cap position
+            draggableCap.style.left = 'calc(50% - 75px)';
+            draggableCap.style.top = '25%';
+
+            showMessage("Application reset. Upload a new picture.", 'bg-blue-600');
+        }
+    </script>
+</body>
+</html>
